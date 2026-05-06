@@ -1,0 +1,90 @@
+#!/bin/bash
+#
+# frameview-chart
+# CLI tool to generate FPS charts from FrameView CSV exports
+#
+# Usage:
+#   frameview-chart FrameView_export.csv
+#   frameview-chart                          # Interactive mode
+#
+# Note: Build the Docker image first with: make build
+#
+
+set -euo pipefail
+
+IMAGE_NAME="frameview-chart"
+
+# Function to display usage
+usage() {
+    echo "Usage: frameview-chart <csv_file>"
+    echo ""
+    echo "Arguments:"
+    echo "  csv_file    Path to FrameView CSV export"
+    echo ""
+    echo "Example:"
+    echo "  frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv"
+}
+
+# Check if Docker image exists
+if ! docker image inspect "$IMAGE_NAME" > /dev/null 2>&1; then
+    echo "Error: Docker image '$IMAGE_NAME' not found." >&2
+    echo "Build it with: make build" >&2
+    exit 1
+fi
+
+# Get CSV file from argument or prompt user
+CSV_FILE=""
+if [[ $# -eq 0 ]]; then
+    # Interactive mode - prompt user
+    echo "No CSV file provided."
+    read -p "Enter path to FrameView CSV export: " CSV_FILE
+elif [[ $# -eq 1 ]]; then
+    CSV_FILE="$1"
+else
+    echo "Error: Too many arguments" >&2
+    usage
+    exit 1
+fi
+
+# Validate that CSV file exists
+if [[ -z "$CSV_FILE" ]]; then
+    echo "Error: No CSV file specified" >&2
+    usage
+    exit 1
+fi
+
+if [[ ! -f "$CSV_FILE" ]]; then
+    echo "Error: File not found: $CSV_FILE" >&2
+    exit 1
+fi
+
+# Extract application name from CSV (first line, Application column)
+APP_NAME=$(head -1 "$CSV_FILE" | grep -o 'Application' > /dev/null && \
+           awk -F',' '{for(i=1;i<=NF;i++) if($i=="Application") {print i; exit}}' "$CSV_FILE" | \
+           tail -1 | xargs -I {} awk -F',' -v col={} 'NR==2 {print $col}' "$CSV_FILE" | \
+           sed 's/\.exe$//' | tr '[:upper:]' '[:lower:]' || echo "fps_chart")
+
+# Generate output filename
+OUTPUT_FILE="${APP_NAME}_fps_chart.png"
+
+# Check if output file already exists
+if [[ -f "$OUTPUT_FILE" ]]; then
+    read -p "File '$OUTPUT_FILE' already exists. Overwrite? (y/n) " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        echo "Cancelled."
+        exit 0
+    fi
+fi
+
+# Run the container, pipe CSV content, save output
+echo "Generating chart from $CSV_FILE..."
+cat "$CSV_FILE" | docker run --rm -i "$IMAGE_NAME" > "$OUTPUT_FILE" 2>/dev/null
+
+if [[ -f "$OUTPUT_FILE" ]]; then
+    SIZE=$(du -h "$OUTPUT_FILE" | cut -f1)
+    echo "✓ Chart saved to $OUTPUT_FILE ($SIZE)"
+else
+    echo "Error: Failed to generate chart"
+    exit 1
+fi
