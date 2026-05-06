@@ -12,21 +12,15 @@ A containerized tool for generating GPU performance charts from FrameView CSV ex
 
 ## Installation
 
-### Standard Installation
-
-1. Build the Docker image:
+1. Clone the repository:
 ```bash
-make build
+git clone <repo-url>
+cd FrameView-Chart
 ```
 
-2. (Optional) Place the `frameview-chart` script in your PATH for system-wide access:
+2. Build the Docker image:
 ```bash
-# Option 1: Copy to a PATH directory
-sudo cp frameview-chart /usr/local/bin/frameview-chart
-chmod +x /usr/local/bin/frameview-chart
-
-# Option 2: Create a symlink
-sudo ln -s "$(pwd)/frameview-chart" /usr/local/bin/frameview-chart
+make build
 ```
 
 3. Verify Docker is installed and running:
@@ -34,16 +28,7 @@ sudo ln -s "$(pwd)/frameview-chart" /usr/local/bin/frameview-chart
 docker --version
 ```
 
-### Minimal Installation
-
-If you only need Docker-based piping (no wrapper script):
-
-```bash
-make build
-docker --version
-```
-
-You can then use `docker run --rm -i frameview-chart` directly.
+Done! You're ready to use `./frameview-chart`.
 
 ## Usage
 
@@ -52,14 +37,14 @@ You can then use `docker run --rm -i frameview-chart` directly.
 The simplest way to use the tool is with the `frameview-chart` wrapper script:
 
 ```bash
-frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv
+./frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv
 ```
 
 This generates a chart file automatically named based on the application in your CSV (e.g., `eldenring_fps_chart.png`).
 
 **Interactive mode** - if you don't provide a file path:
 ```bash
-frameview-chart
+./frameview-chart
 # Prompts: Enter path to FrameView CSV export: <type path>
 ```
 
