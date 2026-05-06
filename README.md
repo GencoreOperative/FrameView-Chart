@@ -50,7 +50,7 @@ The wrapper script handles:
 
 ### Advanced: Direct Docker Usage with Piping
 
-For advanced use cases, you can invoke Docker directly with STDIN/STDOUT. This approach avoids folder mounting entirely, making it ideal for scripting and systems like macOS with restricted permissions:
+For advanced use cases, you can invoke Docker directly with STDIN/STDOUT:
 
 ```bash
 # Pipe CSV to Docker, capture PNG output
