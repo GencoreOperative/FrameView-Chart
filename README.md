@@ -4,20 +4,22 @@ A containerized tool for generating GPU performance charts from FrameView CSV ex
 
 ## Features
 
-- **STDIN/STDOUT Interface**: Pipe CSV data directly; output PNG to stdout
 - **Containerized**: Docker-based, no local dependencies beyond Docker
-- **Zero Configuration**: Automatic image building on first run
+- **Simple wrapper script**: Easy-to-use CLI for quick chart generation
+- **Advanced STDIN/STDOUT Interface**: Pipe CSV data directly for scripting and automation
 - **Statistics Overlay**: Displays average, min, and max FPS directly on the chart
 - **High Quality**: 150 DPI PNG output suitable for presentations and reports
 
 ## Installation
+
+### Standard Installation
 
 1. Build the Docker image:
 ```bash
 make build
 ```
 
-2. Place the `frameview-chart` script in your PATH (optional):
+2. (Optional) Place the `frameview-chart` script in your PATH for system-wide access:
 ```bash
 # Option 1: Copy to a PATH directory
 sudo cp frameview-chart /usr/local/bin/frameview-chart
@@ -27,35 +29,74 @@ chmod +x /usr/local/bin/frameview-chart
 sudo ln -s "$(pwd)/frameview-chart" /usr/local/bin/frameview-chart
 ```
 
-3. Ensure Docker is installed and running:
+3. Verify Docker is installed and running:
 ```bash
 docker --version
 ```
 
+### Minimal Installation
+
+If you only need Docker-based piping (no wrapper script):
+
+```bash
+make build
+docker --version
+```
+
+You can then use `docker run --rm -i frameview-chart` directly.
+
 ## Usage
 
-### Basic Usage
+### Quick Start: Using the frameview-chart Script
 
-Generate a chart from a FrameView CSV export:
+The simplest way to use the tool is with the `frameview-chart` wrapper script:
 
 ```bash
-cat FrameView_eldenring.exe_2026_05_04T193948_Log.csv | frameview-chart > fps_chart.png
+frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv
 ```
 
-### With Input Redirection
+This generates a chart file automatically named based on the application in your CSV (e.g., `eldenring_fps_chart.png`).
 
+**Interactive mode** - if you don't provide a file path:
 ```bash
-frameview-chart < FrameView_export.csv > output.png
+frameview-chart
+# Prompts: Enter path to FrameView CSV export: <type path>
 ```
 
-### In a Pipeline
+The wrapper script handles:
+- Automatic output filename generation
+- Overwrite confirmation
+- Permission validation
+- Platform compatibility (no folder mounting needed)
+
+### Advanced: Direct Docker Usage with Piping
+
+For advanced use cases, you can invoke Docker directly with STDIN/STDOUT. This approach avoids folder mounting entirely, making it ideal for scripting and systems like macOS with restricted permissions:
 
 ```bash
-# Compress the output on the fly
-cat data.csv | frameview-chart | gzip > chart.png.gz
+# Pipe CSV to Docker, capture PNG output
+cat FrameView_export.csv | docker run --rm -i frameview-chart > output.png
+```
 
-# Generate chart and immediately view it
-cat data.csv | frameview-chart > chart.png && xdg-open chart.png
+**Why STDIN/STDOUT?** 
+- No need to mount volumes into Docker
+- Avoids permission issues on macOS and restricted systems
+- Perfect for pipelines and scripting
+- Works seamlessly with remote or cloud systems
+
+**Examples with pipelines:**
+
+```bash
+# Process multiple CSVs in a loop
+for csv in *.csv; do
+  cat "$csv" | docker run --rm -i frameview-chart > "${csv%.csv}.png"
+done
+
+# Compress output on the fly
+cat data.csv | docker run --rm -i frameview-chart | gzip > chart.png.gz
+
+# Process and view immediately
+cat data.csv | docker run --rm -i frameview-chart > chart.png && xdg-open chart.png
 ```
 
 ## CSV Format
@@ -90,6 +131,20 @@ A PNG image file containing:
 
 ## Docker Details
 
+### Understanding the Architecture
+
+This tool uses a layered approach:
+
+1. **`frameview-chart` script** - Simple wrapper for everyday use
+   - Handles file I/O, validation, and user prompts
+   - Generates output filenames automatically
+   - No Docker knowledge required
+
+2. **Docker image** - Runs the core Python script
+   - Accepts STDIN and writes to STDOUT
+   - Can be invoked directly for advanced use cases
+   - Lightweight (~200MB)
+
 ### Building the Image with Makefile
 
 Use the provided Makefile to build the Docker image:
@@ -100,24 +155,15 @@ make clean          # Remove the Docker image
 make help           # Show available commands
 ```
 
-The Makefile handles:
-- Building the image with proper naming
-- Clean removal when needed
-- Consistent build configuration
+### Manual Docker Execution (Advanced)
 
-### Manual Docker Execution
-
-You can also use the Docker image directly:
+For direct Docker invocation with STDIN/STDOUT:
 
 ```bash
 cat data.csv | docker run --rm -i frameview-chart > output.png
 ```
 
-### Image Specifications
-
-- **Base Image**: `python:3.11-slim`
-- **Size**: ~200MB (minimal, optimized)
-- **Entry Point**: Python script reading from STDIN
+The `-i` flag allows the container to read from stdin. Output is written to stdout as binary PNG data.
 
 ## Requirements
 
@@ -136,17 +182,24 @@ cat data.csv | docker run --rm -i frameview-chart > output.png
 
 The tool provides helpful error messages:
 
+**Using the frameview-chart script:**
 ```bash
-# Missing required columns
-$ cat bad.csv | frameview-chart 2>&1
+$ frameview-chart bad.csv
 Error: Missing required columns: TimeInSeconds, MsBetweenPresents
 
-# Invalid CSV format
-$ echo "invalid" | frameview-chart 2>&1
-Error: No columns to parse from file
+$ frameview-chart missing_file.csv
+Error: File not found: missing_file.csv
 
-# Successful generation
-$ cat data.csv | frameview-chart 2>&1
+$ frameview-chart data.csv
+✓ Chart saved to eldenring_fps_chart.png (245K)
+```
+
+**Using Docker directly:**
+```bash
+$ cat bad.csv | docker run --rm -i frameview-chart 2>&1
+Error: Missing required columns: TimeInSeconds, MsBetweenPresents
+
+$ cat data.csv | docker run --rm -i frameview-chart > chart.png 2>&1
 Chart generated successfully for eldenring
 Average FPS: 142.50
 Min FPS: 120.00
