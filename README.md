@@ -40,18 +40,12 @@ The simplest way to use the tool is with the `frameview-chart` wrapper script:
 ./frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv
 ```
 
-This generates a chart file automatically named based on the application in your CSV (e.g., `eldenring_fps_chart.png`).
-
-**Interactive mode** - if you don't provide a file path:
-```bash
-./frameview-chart
-# Prompts: Enter path to FrameView CSV export: <type path>
-```
+This generates a chart file automatically named based on the application in your CSV (e.g., `eldenring_fps_chart.png`). If the file already exists, it will be overwritten.
 
 The wrapper script handles:
-- Automatic output filename generation
-- Overwrite confirmation
-- Permission validation
+- Automatic output filename generation from CSV data
+- File validation
+- Permission handling
 - Platform compatibility (no folder mounting needed)
 
 ### Advanced: Direct Docker Usage with Piping
@@ -169,13 +163,15 @@ The tool provides helpful error messages:
 
 **Using the frameview-chart script:**
 ```bash
-$ frameview-chart bad.csv
-Error: Missing required columns: TimeInSeconds, MsBetweenPresents
+$ ./frameview-chart
+Usage: frameview-chart <csv_file>
+Error: CSV file argument required
 
-$ frameview-chart missing_file.csv
+$ ./frameview-chart missing_file.csv
 Error: File not found: missing_file.csv
 
-$ frameview-chart data.csv
+$ ./frameview-chart data.csv
+Generating chart from data.csv...
 ✓ Chart saved to eldenring_fps_chart.png (245K)
 ```
 

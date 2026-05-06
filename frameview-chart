@@ -5,7 +5,6 @@
 #
 # Usage:
 #   frameview-chart FrameView_export.csv
-#   frameview-chart                          # Interactive mode
 #
 # Note: Build the Docker image first with: make build
 #
@@ -14,47 +13,30 @@ set -euo pipefail
 
 IMAGE_NAME="frameview-chart"
 
-# Function to display usage
-usage() {
-    echo "Usage: frameview-chart <csv_file>"
+# Require a CSV file argument
+if [[ $# -ne 1 ]]; then
+    echo "Usage: frameview-chart <csv_file>" >&2
     echo ""
-    echo "Arguments:"
-    echo "  csv_file    Path to FrameView CSV export"
+    echo "Arguments:" >&2
+    echo "  csv_file    Path to FrameView CSV export" >&2
     echo ""
-    echo "Example:"
-    echo "  frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv"
-}
+    echo "Example:" >&2
+    echo "  frameview-chart FrameView_eldenring.exe_2026_05_04T193948_Log.csv" >&2
+    exit 1
+fi
+
+CSV_FILE="$1"
+
+# Validate that CSV file exists
+if [[ ! -f "$CSV_FILE" ]]; then
+    echo "Error: File not found: $CSV_FILE" >&2
+    exit 1
+fi
 
 # Check if Docker image exists
 if ! docker image inspect "$IMAGE_NAME" > /dev/null 2>&1; then
     echo "Error: Docker image '$IMAGE_NAME' not found." >&2
     echo "Build it with: make build" >&2
-    exit 1
-fi
-
-# Get CSV file from argument or prompt user
-CSV_FILE=""
-if [[ $# -eq 0 ]]; then
-    # Interactive mode - prompt user
-    echo "No CSV file provided."
-    read -p "Enter path to FrameView CSV export: " CSV_FILE
-elif [[ $# -eq 1 ]]; then
-    CSV_FILE="$1"
-else
-    echo "Error: Too many arguments" >&2
-    usage
-    exit 1
-fi
-
-# Validate that CSV file exists
-if [[ -z "$CSV_FILE" ]]; then
-    echo "Error: No CSV file specified" >&2
-    usage
-    exit 1
-fi
-
-if [[ ! -f "$CSV_FILE" ]]; then
-    echo "Error: File not found: $CSV_FILE" >&2
     exit 1
 fi
 
@@ -66,16 +48,6 @@ APP_NAME=$(head -1 "$CSV_FILE" | grep -o 'Application' > /dev/null && \
 
 # Generate output filename
 OUTPUT_FILE="${APP_NAME}_fps_chart.png"
-
-# Check if output file already exists
-if [[ -f "$OUTPUT_FILE" ]]; then
-    read -p "File '$OUTPUT_FILE' already exists. Overwrite? (y/n) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        echo "Cancelled."
-        exit 0
-    fi
-fi
 
 # Run the container, pipe CSV content, save output
 echo "Generating chart from $CSV_FILE..."
